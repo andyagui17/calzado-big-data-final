@@ -1,0 +1,7 @@
+scikit-learn==1.6.1
+pandas==2.2.3
+numpy==2.4.6
+scipy==1.16.3
+joblib==1.6.0
+evidently==0.7.23
+pytest==8.3.5
