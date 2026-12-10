@@ -36,7 +36,7 @@ jobs:
           pip install -r requirements.txt
 
       - name: Ejecutar suite de pruebas (pytest)
-        run: pytest -v
+        run: python -m pytest -v
 
       - name: Validar contrato de datos del lote activo
         run: python src/validador.py --actual datos/actual.csv --referencia datos/referencia.csv
