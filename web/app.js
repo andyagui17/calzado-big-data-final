@@ -10,15 +10,17 @@
   const PAGE_SIZE = 10;
 
   const COLORS = {
-    impulse: "#111111",
-    fairPlay: "#475569",
-    status: "#A8A29E",
-    baseline: "#D6D3CE",
-    grid: "#E5E5E0",
-    ink: "#111111",
-    muted: "#555550",
-    alert: "#C2410C",
-    ok: "#166534"
+    impulse: "#0F172A",
+    fairPlay: "#2563EB",
+    status: "#D97706",
+    baseline: "#94A3B8",
+    grid: "#CBD5E1",
+    refLine: "#475569",
+    ink: "#0F172A",
+    muted: "#334155",
+    secondaryLabel: "#475569",
+    alert: "#DC2626",
+    ok: "#15803D"
   };
 
   const STORE_COLORS = {
@@ -28,9 +30,9 @@
   };
 
   const STORE_CAP_FILLS = {
-    "Impulse": "rgba(17, 17, 17, 0.18)",
-    "Fair Play": "rgba(71, 85, 105, 0.18)",
-    "Zapatillas Status": "rgba(168, 162, 158, 0.22)"
+    "Impulse": "rgba(15, 23, 42, 0.22)",
+    "Fair Play": "rgba(37, 99, 235, 0.22)",
+    "Zapatillas Status": "rgba(217, 119, 6, 0.22)"
   };
 
   const STORE_ORDER = ["Impulse", "Fair Play", "Zapatillas Status"];
@@ -331,11 +333,12 @@
           const capHeight = hasCap ? Math.abs(bar.y - capBar.y) : 0;
 
           if (hasCap) {
-            ctx.font = `600 13px ${FONT_FAMILY}`;
+            const isStatus = m.tienda === "Zapatillas Status";
+            ctx.font = `${isStatus ? 700 : 600} 13px ${FONT_FAMILY}`;
             const vigTxt = fmtBob(m.medVig);
             const txtW = ctx.measureText(vigTxt).width;
             if (solidHeight >= 26 && bar.width >= txtW + 6) {
-              ctx.fillStyle = "#FFFFFF";
+              ctx.fillStyle = isStatus ? COLORS.ink : "#FFFFFF";
               ctx.textBaseline = "middle";
               ctx.fillText(vigTxt, bar.x, bar.y + 16);
             } else {
@@ -343,8 +346,8 @@
             }
 
             if (capHeight >= 18) {
-              ctx.font = `500 13px ${FONT_FAMILY}`;
-              ctx.fillStyle = "#78716C";
+              ctx.font = `600 13px ${FONT_FAMILY}`;
+              ctx.fillStyle = COLORS.muted;
               ctx.textBaseline = "bottom";
               ctx.fillText(`Reg. ${fmtBob(m.medReg)}`, capBar.x, capBar.y - 6);
             }
@@ -431,9 +434,11 @@
             ctx.fillText(c.vigLabel, c.bar.x, topY);
           }
         } else {
-          // Precio vigente anclado al segmento sólido
+          // Precio vigente anclado al segmento sólido (texto oscuro en Status para contraste > 5.9:1)
+          const isStatus = c.tienda === "Zapatillas Status";
+          ctx.font = `${isStatus ? 700 : 600} 13px ${FONT_FAMILY}`;
           if (c.solidHeight >= 26 && c.bar.width >= vigW + 4) {
-            ctx.fillStyle = "#FFFFFF";
+            ctx.fillStyle = isStatus ? COLORS.ink : "#FFFFFF";
             ctx.textBaseline = "middle";
             ctx.fillText(c.vigLabel, c.bar.x, c.bar.y + 16);
           } else if (canPlace(c.bar.x, c.bar.y - 2, vigW + 8, 16)) {
@@ -442,11 +447,11 @@
 
           // Precio regular sobre la tapa clara solo si capHeight >= 18px
           if (c.capHeight >= 18 && c.capBar) {
-            ctx.font = `500 13px ${FONT_FAMILY}`;
+            ctx.font = `600 13px ${FONT_FAMILY}`;
             const regW = ctx.measureText(c.regLabel).width;
             const regY = c.capBar.y - 6;
             if (canPlace(c.capBar.x, regY, regW, 15)) {
-              ctx.fillStyle = "#78716C";
+              ctx.fillStyle = COLORS.muted;
               ctx.textBaseline = "bottom";
               ctx.fillText(c.regLabel, c.capBar.x, regY);
             }
@@ -554,9 +559,9 @@
           data: statsList.map((s) =>
             Number.isFinite(s.medReg) && s.medReg > s.medVig + 0.5 ? s.medReg - s.medVig : null
           ),
-          backgroundColor: activeStores.map((t) => STORE_CAP_FILLS[t] || "rgba(17,17,17,0.18)"),
+          backgroundColor: activeStores.map((t) => STORE_CAP_FILLS[t] || "rgba(15,23,42,0.22)"),
           borderColor: activeStores.map((t) => STORE_COLORS[t] || COLORS.ink),
-          borderWidth: { top: 1.5, left: 1, right: 1, bottom: 0 },
+          borderWidth: { top: 1.5, left: 1.5, right: 1.5, bottom: 0 },
           borderRadius: { topLeft: 5, topRight: 5, bottomLeft: 0, bottomRight: 0 },
           maxBarThickness: 86,
           metaList: statsList
@@ -601,9 +606,9 @@
           data: metaList.map((m) =>
             m && Number.isFinite(m.medReg) && m.medReg > m.medVig + 0.5 ? m.medReg - m.medVig : null
           ),
-          backgroundColor: STORE_CAP_FILLS[tienda] || "rgba(17,17,17,0.18)",
+          backgroundColor: STORE_CAP_FILLS[tienda] || "rgba(15,23,42,0.22)",
           borderColor: STORE_COLORS[tienda] || COLORS.ink,
-          borderWidth: { top: 1.5, left: 1, right: 1, bottom: 0 },
+          borderWidth: { top: 1.5, left: 1.5, right: 1.5, bottom: 0 },
           borderRadius: { topLeft: 4, topRight: 4, bottomLeft: 0, bottomRight: 0 },
           maxBarThickness: maxBar,
           metaList
@@ -748,12 +753,12 @@
       const items = chart.config.options.plugins.shapLabelsData || [];
       ctx.save();
       ctx.font = `600 13px ${FONT_FAMILY}`;
-      ctx.fillStyle = COLORS.ink;
       ctx.textBaseline = "middle";
       ctx.textAlign = "left";
       meta.data.forEach((bar, i) => {
         const item = items[i];
         if (!item) return;
+        ctx.fillStyle = i === 0 ? COLORS.ink : COLORS.secondaryLabel;
         const label = `${item.peso_relativo_pct.toFixed(1)}% · ±${item.impacto_medio_pct.toFixed(1)}%`;
         ctx.fillText(label, bar.x + 10, bar.y);
       });
@@ -775,7 +780,7 @@
     const items = shapInfo.importancia_global || [];
     const labels = items.map((d) => d.etiqueta);
     const pesos = items.map((d) => d.peso_relativo_pct);
-    const colors = items.map((_, idx) => (idx === 0 ? COLORS.ink : COLORS.status));
+    const colors = items.map((_, idx) => (idx === 0 ? COLORS.ink : COLORS.baseline));
 
     state.charts.shap = new Chart(canvas, {
       type: "bar",
@@ -933,7 +938,7 @@
               { x: minVal, y: minVal },
               { x: maxVal, y: maxVal }
             ],
-            borderColor: "#6B7280",
+            borderColor: COLORS.refLine,
             borderWidth: 1.5,
             borderDash: [6, 5],
             pointRadius: 0,
@@ -1234,7 +1239,7 @@
         ctx.beginPath();
         ctx.moveTo(zeroX, chartArea.top);
         ctx.lineTo(zeroX, chartArea.bottom);
-        ctx.strokeStyle = "rgba(17, 17, 17, 0.34)";
+        ctx.strokeStyle = COLORS.refLine;
         ctx.lineWidth = 1.5;
         ctx.stroke();
         ctx.restore();
@@ -1647,8 +1652,8 @@
       ctx.beginPath();
       ctx.moveTo(zeroX, chartArea.top);
       ctx.lineTo(zeroX, chartArea.bottom);
-      ctx.strokeStyle = "rgba(17, 17, 17, 0.25)";
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = COLORS.refLine;
+      ctx.lineWidth = 1.5;
       ctx.stroke();
       ctx.restore();
     },
@@ -1664,7 +1669,7 @@
         const meta = chart.getDatasetMeta(dsIdx);
         const isPrimary = dsIdx === 0;
         ctx.font = `${isPrimary ? 600 : 500} 13px ${FONT_FAMILY}`;
-        ctx.fillStyle = isPrimary ? COLORS.ink : COLORS.muted;
+        ctx.fillStyle = isPrimary ? COLORS.ink : COLORS.secondaryLabel;
 
         meta.data.forEach((bar, i) => {
           const val = ds.data[i];
