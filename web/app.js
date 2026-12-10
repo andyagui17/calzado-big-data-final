@@ -1958,11 +1958,17 @@
   async function init() {
     wireControls();
 
+    const cacheBust = `?v=${Date.now()}`;
+    document.querySelectorAll('a[href^="informe_drift.html"]').forEach((link) => {
+      link.setAttribute("href", `informe_drift.html${cacheBust}`);
+    });
+
     try {
+      const fetchOpts = { cache: "no-store" };
       const [respCsv, respResumen, respShap] = await Promise.all([
-        fetch("data/predicciones_actual.csv"),
-        fetch("data/resumen_dashboard.json"),
-        fetch("data/shap_importancia.json")
+        fetch(`data/predicciones_actual.csv${cacheBust}`, fetchOpts),
+        fetch(`data/resumen_dashboard.json${cacheBust}`, fetchOpts),
+        fetch(`data/shap_importancia.json${cacheBust}`, fetchOpts)
       ]);
 
       if (!respCsv.ok || !respResumen.ok || !respShap.ok) {
