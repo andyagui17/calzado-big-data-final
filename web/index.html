@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monitoreo Competitivo de Precios — Calzado Masculino Bolivia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="page">
+    <div id="banner-protocolo" class="protocol-banner" role="alert" hidden>
+      <strong>Ejecución local detectada (<code>file://</code>):</strong> El navegador bloquea la lectura automática de CSV y JSON sin servidor HTTP. Ejecuta <code>.\.venv\Scripts\python.exe -m http.server -d public 8000</code> y abre <code>http://localhost:8000</code>.
+    </div>
+
+    <!-- BLOQUE 1: Encabezado ejecutivo -->
+    <header class="site-header">
+      <div class="header-main">
+        <div class="header-copy">
+          <h1 class="page-title">Monitoreo Competitivo de Precios — Calzado Masculino Bolivia</h1>
+          <p class="page-subtitle">Oferta pública online de 3 tiendas · No refleja ventas ni demanda</p>
+        </div>
+
+        <div class="header-cta">
+          <span id="badge-drift" class="drift-pill drift-pill--ok">
+            <span class="drift-dot" aria-hidden="true"></span>
+            <span id="badge-drift-texto">Cargando estado…</span>
+          </span>
+          <a class="btn-primary" href="informe_drift.html" target="_blank" rel="noopener noreferrer">
+            Informe Evidently ↗
+          </a>
+        </div>
+      </div>
+
+      <div class="meta-bar" aria-label="Metadatos del corte activo">
+        <span class="meta-chip">Lote activo: <strong id="meta-periodo-actual">—</strong> vs. Ref. <strong id="meta-periodo-ref">—</strong></span>
+        <span class="meta-chip">Actualizado (Bolivia -04:00): <strong id="meta-fecha-bo">—</strong></span>
+        <span class="meta-chip">Universo activo: <strong id="meta-n-actual">—</strong></span>
+      </div>
+    </header>
+
+    <main class="main-stack">
+      <!-- BLOQUE 2: 3 KPIs dinámicos + Barra de filtros -->
+      <section class="block" aria-label="Indicadores clave y filtros">
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <p class="kpi-label">Brecha mediana vs. competencia</p>
+            <p id="kpi-brecha-valor" class="kpi-value">—</p>
+            <p id="kpi-brecha-sub" class="kpi-sub">Impulse frente a Fair Play y Zapatillas Status.</p>
+            <details class="kpi-formula">
+              <summary>Ver fórmula</summary>
+              <p>((Mediana vigente Impulse − Mediana vigente competidores) / Mediana vigente competidores) × 100</p>
+            </details>
+          </article>
+
+          <article class="kpi-card">
+            <p class="kpi-label">Intensidad promocional</p>
+            <p id="kpi-promo-valor" class="kpi-value">—</p>
+            <p id="kpi-promo-sub" class="kpi-sub">Modelos publicados en oferta sobre el filtro.</p>
+            <details class="kpi-formula">
+              <summary>Ver fórmula</summary>
+              <p>(N.° zapatillas con en_oferta = True / Total válidas en el filtro) × 100</p>
+            </details>
+          </article>
+
+          <article class="kpi-card">
+            <p class="kpi-label">Descuento promedio efectivo</p>
+            <p id="kpi-desc-valor" class="kpi-value">—</p>
+            <p id="kpi-desc-sub" class="kpi-sub">Promedio solo sobre modelos con oferta activa.</p>
+            <details class="kpi-formula">
+              <summary>Ver fórmula</summary>
+              <p>Promedio de ((precio_regular − precio_vigente) / precio_regular) × 100 donde en_oferta = True y precio_regular &gt; 0</p>
+            </details>
+          </article>
+        </div>
+
+        <div class="filters-bar" role="region" aria-label="Filtros del tablero">
+          <div class="filter-field">
+            <label for="filtro-tienda">Tienda</label>
+            <select id="filtro-tienda">
+              <option value="Todas">Todas</option>
+              <option value="Fair Play">Fair Play</option>
+              <option value="Impulse">Impulse</option>
+              <option value="Zapatillas Status">Zapatillas Status</option>
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="filtro-marca">Marca normalizada</label>
+            <select id="filtro-marca">
+              <option value="Todas">Todas</option>
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="filtro-promo">Estado promocional</label>
+            <select id="filtro-promo">
+              <option value="Todos">Todos</option>
+              <option value="En oferta">En oferta</option>
+              <option value="Precio regular">Precio regular</option>
+            </select>
+          </div>
+
+          <div class="filter-actions">
+            <button id="btn-limpiar" type="button" class="btn-outline">Limpiar filtros</button>
+            <span id="contador-filtro" class="filter-counter">—</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- BLOQUE 3: Dos gráficos interactivos + Conclusiones dinámicas -->
+      <section class="block" aria-label="Análisis visual de precios y modelo">
+        <!-- Gráfico 1: Barras agrupadas con tapa de descuento -->
+        <article class="chart-section">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">Precio vigente vs. regular por marca y tienda</h2>
+              <p class="section-lead">Medianas en bolivianos (BOB). Compara de un vistazo el precio publicado y la rebaja aplicada.</p>
+            </div>
+            <div class="segmented" role="group" aria-label="Vista del gráfico de precios">
+              <button type="button" class="segmented-btn is-active" data-agrupacion="impulse" aria-pressed="true">Marcas de Impulse</button>
+              <button type="button" class="segmented-btn" data-agrupacion="tienda" aria-pressed="false">Por Tienda</button>
+              <button type="button" class="segmented-btn" data-agrupacion="todas" aria-pressed="false">Todas las marcas</button>
+            </div>
+          </div>
+
+          <div class="chart-legend-bar" aria-label="Leyenda de tiendas">
+            <div class="legend-items">
+              <span class="legend-item"><span class="legend-swatch swatch-impulse" aria-hidden="true"></span>Impulse</span>
+              <span class="legend-item"><span class="legend-swatch swatch-fairplay" aria-hidden="true"></span>Fair Play</span>
+              <span class="legend-item"><span class="legend-swatch swatch-status" aria-hidden="true"></span>Zapatillas Status</span>
+            </div>
+            <span class="legend-note">Barra sólida = precio vigente · Tramo claro superior = rebaja desde precio regular</span>
+          </div>
+
+          <div class="chart-stage chart-stage--lg">
+            <canvas id="chart-precios" aria-label="Comparación de precios medianos vigentes y regulares por marca y tienda"></canvas>
+            <p id="empty-precios" class="chart-empty" hidden>Sin modelos para la combinación de filtros actual.</p>
+          </div>
+
+          <aside id="conclusion-g1" class="conclusion-strip" aria-live="polite">
+            <span class="conclusion-tag">CONCLUSIÓN DEL GRÁFICO</span>
+            <p class="conclusion-text">
+              <strong id="conclusion-g1-titulo">Analizando distribución…</strong>
+              <span id="conclusion-g1-detalle"></span>
+            </p>
+          </aside>
+        </article>
+
+        <!-- Gráfico 2: Dual 42% / 58% -->
+        <article class="chart-section">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">Explicabilidad del precio (SHAP) y posicionamiento en Impulse</h2>
+              <p class="section-lead">Peso global de variables en escala log-BOB y contraste entre precio publicado y estimado.</p>
+            </div>
+          </div>
+
+          <div class="dual-grid">
+            <!-- Subpanel A: SHAP -->
+            <div class="dual-col">
+              <div class="subpanel">
+                <div class="subpanel-head">
+                  <h3 class="subpanel-title">Factores que explican el precio (SHAP)</h3>
+                  <p id="shap-base-meta" class="subpanel-meta">Precio base E[f(x)]: —</p>
+                </div>
+                <div class="chart-stage chart-stage--md">
+                  <canvas id="chart-shap" aria-label="Importancia global SHAP de las cuatro variables del modelo"></canvas>
+                </div>
+              </div>
+
+              <aside id="conclusion-shap" class="conclusion-strip conclusion-strip--compact">
+                <span class="conclusion-tag">CONCLUSIÓN SHAP</span>
+                <p id="conclusion-shap-texto" class="conclusion-text">Calculando pesos explicativos…</p>
+              </aside>
+            </div>
+
+            <!-- Subpanel B: Dispersión Impulse -->
+            <div class="dual-col">
+              <div class="subpanel">
+                <div class="subpanel-head">
+                  <h3 class="subpanel-title">Precio publicado vs. estimado en Impulse</h3>
+                  <p id="scatter-meta" class="subpanel-meta">Línea diagonal punteada indica paridad (y = x).</p>
+                </div>
+                <div class="scatter-legend" aria-label="Leyenda del gráfico de dispersión">
+                  <span class="scatter-legend-item"><span class="legend-dashed-line" aria-hidden="true"></span>Paridad (y = x)</span>
+                  <span class="scatter-legend-item"><span class="legend-dot dot-alert" aria-hidden="true"></span>Sobreprecio (&gt;+10%)</span>
+                  <span class="scatter-legend-item"><span class="legend-dot dot-ink" aria-hidden="true"></span>En paridad (±10%)</span>
+                  <span class="scatter-legend-item"><span class="legend-dot dot-ok" aria-hidden="true"></span>Por debajo (&lt;-10%)</span>
+                </div>
+                <div class="chart-stage chart-stage--md">
+                  <canvas id="chart-impulse" aria-label="Dispersión de precio publicado versus precio estimado para Impulse"></canvas>
+                  <p id="empty-impulse" class="chart-empty" hidden>Sin modelos de Impulse bajo los filtros actuales.</p>
+                </div>
+              </div>
+
+              <aside id="conclusion-impulse" class="conclusion-strip conclusion-strip--compact">
+                <span class="conclusion-tag">CONCLUSIÓN DISPERSIÓN IMPULSE</span>
+                <p id="conclusion-impulse-texto" class="conclusion-text">Evaluando brechas de Impulse…</p>
+              </aside>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- BLOQUE 4: Decisiones para Impulse + Lollipop + Respaldo técnico -->
+      <section class="block" aria-label="Acciones comerciales, brechas de Impulse y respaldo técnico">
+        <!-- 3 Acciones comerciales -->
+        <div class="section-block">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">Acciones comerciales prioritarias para Impulse</h2>
+              <p class="section-lead">Síntesis operativa generada a partir del corte activo y las desviaciones del modelo.</p>
+            </div>
+          </div>
+          <div id="acciones-grid" class="actions-grid"></div>
+        </div>
+
+        <!-- Cambio 2: Gráfico Lollipop divergente + tabla completa colapsable -->
+        <div class="section-block">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">Catálogo Impulse: precio publicado vs. estimado</h2>
+              <p class="section-lead">Brecha en bolivianos (publicado − estimado). Terracota = por encima del estimado; verde = por debajo.</p>
+            </div>
+            <div class="segmented" role="group" aria-label="Selección de extremos en Impulse">
+              <button type="button" class="segmented-btn is-active" data-lollipop="extremos" aria-pressed="true">Extremos (Top 14)</button>
+              <button type="button" class="segmented-btn" data-lollipop="caros" aria-pressed="false">Más caros (+Bs.)</button>
+              <button type="button" class="segmented-btn" data-lollipop="baratos" aria-pressed="false">Más baratos (-Bs.)</button>
+            </div>
+          </div>
+
+          <div class="chart-legend-bar" aria-label="Leyenda de brechas Impulse">
+            <div class="legend-items">
+              <span class="legend-item"><span class="legend-dot dot-alert" aria-hidden="true"></span>Publicado por encima del estimado (+Bs.)</span>
+              <span class="legend-item"><span class="legend-dot dot-ok" aria-hidden="true"></span>Publicado por debajo del estimado (-Bs.)</span>
+            </div>
+            <span id="lollipop-meta" class="legend-note">Referencia 0 Bs. = paridad exacta con HistGB_logBOB</span>
+          </div>
+
+          <div id="stage-lollipop" class="chart-stage chart-stage--lollipop">
+            <canvas id="chart-lollipop" aria-label="Gráfico lollipop divergente de brechas de precio en Impulse"></canvas>
+            <p id="empty-lollipop" class="chart-empty" hidden>Sin modelos de Impulse bajo los filtros actuales.</p>
+          </div>
+
+          <aside id="conclusion-lollipop" class="conclusion-strip" aria-live="polite">
+            <span class="conclusion-tag">CONCLUSIÓN DE BRECHAS</span>
+            <p class="conclusion-text">
+              <strong id="conclusion-lollipop-titulo">Analizando modelos únicos de Impulse…</strong>
+              <span id="conclusion-lollipop-detalle"></span>
+            </p>
+          </aside>
+
+          <details class="catalog-details">
+            <summary id="summary-tabla-impulse">Ver tabla completa del catálogo Impulse (0 modelos)</summary>
+            <div class="details-body">
+              <div class="details-toolbar">
+                <label for="buscador-impulse" class="sr-only">Buscar modelo en Impulse</label>
+                <input id="buscador-impulse" type="search" class="search-input" placeholder="Buscar modelo o marca en Impulse…">
+                <span id="paginacion-resumen" class="pagination-info">—</span>
+              </div>
+
+              <div id="estado-tabla-impulse" class="sr-only" role="status" aria-live="polite"></div>
+
+              <div tabindex="0" role="region" aria-labelledby="caption-impulse" class="table-shell">
+                <table id="tabla-impulse" class="editorial-table">
+                  <caption id="caption-impulse" class="sr-only">Modelos publicados en Impulse con precio vigente, estimado por HistGB_logBOB, brecha y estado promocional.</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" data-key="name" data-type="text">
+                        <button type="button" commandfor="tabla-impulse" command="--sort" aria-description="Ordenable">
+                          <span>Modelo</span><span class="sort-indicator" aria-hidden="true"></span>
+                        </button>
+                      </th>
+                      <th scope="col" data-key="marca_modelo" data-type="text">
+                        <button type="button" commandfor="tabla-impulse" command="--sort" aria-description="Ordenable">
+                          <span>Marca</span><span class="sort-indicator" aria-hidden="true"></span>
+                        </button>
+                      </th>
+                      <th scope="col" data-key="precio_vigente_bob" data-type="number" class="is-num">
+                        <button type="button" commandfor="tabla-impulse" command="--sort" aria-description="Ordenable">
+                          <span>Publicado (Bs.)</span><span class="sort-indicator" aria-hidden="true"></span>
+                        </button>
+                      </th>
+                      <th scope="col" data-key="precio_estimado_bob" data-type="number" class="is-num">
+                        <button type="button" commandfor="tabla-impulse" command="--sort" aria-description="Ordenable">
+                          <span>Estimado (Bs.)</span><span class="sort-indicator" aria-hidden="true"></span>
+                        </button>
+                      </th>
+                      <th scope="col" data-key="brecha_modelo_bob" data-type="number" class="is-num">
+                        <button type="button" commandfor="tabla-impulse" command="--sort" aria-description="Ordenable">
+                          <span>Brecha (Bs.)</span><span class="sort-indicator" aria-hidden="true"></span>
+                        </button>
+                      </th>
+                      <th scope="col" data-key="estado_texto" data-type="text">
+                        <button type="button" commandfor="tabla-impulse" command="--sort" aria-description="Ordenable">
+                          <span>Estado</span><span class="sort-indicator" aria-hidden="true"></span>
+                        </button>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-impulse"></tbody>
+                </table>
+              </div>
+
+              <div class="pagination-bar" aria-label="Paginación de modelos de Impulse">
+                <span id="paginacion-pagina" class="pagination-page">Página 1 de 1</span>
+                <div class="pagination-controls">
+                  <button id="btn-prev" type="button" class="btn-outline btn-sm">Anterior</button>
+                  <button id="btn-next" type="button" class="btn-outline btn-sm">Siguiente</button>
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Cambio 3: Respaldo técnico en 3 gráficos claros + tabla numérica colapsable -->
+        <div class="section-block">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">Respaldo técnico: HistGB_logBOB vs. MedianaPorMarcaBaseline</h2>
+              <p id="nota-metodologia-eval" class="section-lead">Comparativa en lote activo y benchmark CV 5-fold sin fuga por grupo de modelo.</p>
+            </div>
+          </div>
+
+          <div class="chart-legend-bar" aria-label="Leyenda de modelos comparados">
+            <div class="legend-items">
+              <span class="legend-item"><span class="legend-swatch swatch-impulse" aria-hidden="true"></span>HistGB_logBOB</span>
+              <span class="legend-item"><span class="legend-swatch swatch-baseline" aria-hidden="true"></span>Baseline (Mediana/Marca)</span>
+            </div>
+            <span class="legend-note">Comparación directa en Global, Impulse y validación cruzada 5-fold</span>
+          </div>
+
+          <div class="metrics-grid">
+            <article class="metric-card">
+              <div class="metric-card-head">
+                <h3 class="metric-card-title">Error absoluto medio · MAE (Bs.)</h3>
+                <p class="metric-card-sub">Menor es mejor</p>
+                <span id="pill-mae" class="pill pill--ok">—</span>
+              </div>
+              <div class="metric-chart-wrap">
+                <canvas id="chart-metric-mae" aria-label="Comparación de MAE entre HistGB_logBOB y Baseline"></canvas>
+              </div>
+            </article>
+
+            <article class="metric-card">
+              <div class="metric-card-head">
+                <h3 class="metric-card-title">Error cuadrático medio · RMSE (Bs.)</h3>
+                <p class="metric-card-sub">Menor es mejor</p>
+                <span id="pill-rmse" class="pill pill--ok">—</span>
+              </div>
+              <div class="metric-chart-wrap">
+                <canvas id="chart-metric-rmse" aria-label="Comparación de RMSE entre HistGB_logBOB y Baseline"></canvas>
+              </div>
+            </article>
+
+            <article class="metric-card">
+              <div class="metric-card-head">
+                <h3 class="metric-card-title">Varianza explicada · R²</h3>
+                <p class="metric-card-sub">Mayor es mejor</p>
+                <span id="pill-r2" class="pill pill--ok">—</span>
+              </div>
+              <div class="metric-chart-wrap">
+                <canvas id="chart-metric-r2" aria-label="Comparación de R cuadrado entre HistGB_logBOB y Baseline"></canvas>
+              </div>
+            </article>
+          </div>
+
+          <details class="catalog-details">
+            <summary>Ver tabla numérica de métricas</summary>
+            <div class="details-body">
+              <div tabindex="0" role="region" aria-labelledby="caption-respaldo" class="table-shell">
+                <table id="tabla-respaldo" class="editorial-table">
+                  <caption id="caption-respaldo" class="sr-only">Métricas MAE, RMSE y R² de HistGB_logBOB frente a MedianaPorMarcaBaseline.</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Evaluación / Modelo</th>
+                      <th scope="col" class="is-num">n</th>
+                      <th scope="col" class="is-num">MAE (Bs.)</th>
+                      <th scope="col" class="is-num">RMSE (Bs.)</th>
+                      <th scope="col" class="is-num">R²</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-respaldo"></tbody>
+                </table>
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <!-- Pie metodológico -->
+    <footer class="site-footer">
+      <div class="footer-links">
+        <span>Fuentes públicas:</span>
+        <a href="https://www.fairplay.com.bo" target="_blank" rel="noopener noreferrer">https://www.fairplay.com.bo</a>
+        <a href="https://www.impulse.bo" target="_blank" rel="noopener noreferrer">https://www.impulse.bo</a>
+        <a href="https://zapatillasstatus.com" target="_blank" rel="noopener noreferrer">https://zapatillasstatus.com</a>
+      </div>
+      <p class="footer-note">
+        Nota metodológica: los resultados reflejan únicamente precios y promociones de oferta publicada online en Bolivia; no representan ventas efectivas, unidades vendidas ni demanda real.
+      </p>
+    </footer>
+  </div>
+</body>
+</html>

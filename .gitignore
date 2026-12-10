@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Artefactos generados del dashboard (construidos en GitHub Actions)
+public/
