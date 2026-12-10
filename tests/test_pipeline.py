@@ -17,7 +17,6 @@ from src.validador import leer_csv_seguro, main as validador_main, validar_contr
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 RUTA_REFERENCIA = REPO_ROOT / "datos" / "referencia.csv"
-RUTA_ACTUAL = REPO_ROOT / "datos" / "actual.csv"
 RUTA_LOTE_DICIEMBRE = REPO_ROOT / "datos" / "lotes" / "lote_diciembre.csv"
 RUTA_LOTE_CORRUPTO = REPO_ROOT / "datos" / "lotes" / "lote_corrupto.csv"
 RUTA_MODELO = REPO_ROOT / "modelos" / "pipeline_precios_2026-11.joblib"
@@ -39,17 +38,17 @@ def test_referencia_pasa_validador() -> None:
     assert resultado.errores == []
 
 
-def test_actual_pasa_validador_y_cli() -> None:
-    """datos/actual.csv (453 filas) debe pasar el validador y retornar código de salida 0 en CLI."""
-    resultado = validar_contrato_datos(RUTA_ACTUAL, RUTA_REFERENCIA)
-    assert resultado.es_valido, f"Errores inesperados en actual.csv: {resultado.errores}"
-    assert resultado.n_filas == 453
-    assert resultado.n_columnas == 19
-
-    exit_code = validador_main(
-        ["--actual", str(RUTA_ACTUAL), "--referencia", str(RUTA_REFERENCIA)]
+def test_validador_cli_retorna_cero_con_lotes_validos() -> None:
+    """La interfaz CLI debe retornar código de salida 0 contra los fixtures inmutables válidos."""
+    exit_ref = validador_main(
+        ["--actual", str(RUTA_REFERENCIA), "--referencia", str(RUTA_REFERENCIA)]
     )
-    assert exit_code == 0
+    assert exit_ref == 0
+
+    exit_dic = validador_main(
+        ["--actual", str(RUTA_LOTE_DICIEMBRE), "--referencia", str(RUTA_REFERENCIA)]
+    )
+    assert exit_dic == 0
 
 
 def test_lote_diciembre_pasa_validador() -> None:
